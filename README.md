@@ -19,3 +19,7 @@ Datos © colaboradores de OpenStreetMap (ODbL). Fondo HOT de OSM Francia. Librer
 
 ## English
 Web map showing how detailed OpenStreetMap is, using H3 hexagons. It loads data live from an Overpass server (zoom 16+) and computes everything in the browser. Made by AC3, the OpenStreetMap chapter in Colombia.
+
+## Licencia
+
+Código bajo licencia MIT (ver LICENSE). Los datos son de OpenStreetMap © colaboradores de OpenStreetMap, licencia ODbL.
