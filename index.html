@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Detalle de mapeo OSM</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+html,body,#m{height:100%;margin:0;font-family:system-ui,sans-serif}
+#panel{position:absolute;top:10px;right:10px;z-index:1000;background:#fff;padding:10px 12px;border-radius:8px;box-shadow:0 1px 6px #0004;max-width:300px;font-size:13px}
+#panel h1{font-size:15px;margin:0 0 6px}#panel h2{font-size:12px;margin:8px 0 3px;color:#555;text-transform:uppercase;letter-spacing:.03em}
+.bot{display:flex;flex-wrap:wrap;gap:4px}.bot button{flex:1;font-size:12px;padding:5px 3px;border:1px solid #bbb;background:#f6f6f6;border-radius:5px;cursor:pointer}
+.bot button.on{background:#b10026;color:#fff;border-color:#b10026}
+#mas{width:100%;font-size:12px;margin-top:4px}
+#ley div{display:flex;align-items:center;gap:6px;margin:2px 0}#ley span.c{width:18px;height:12px;display:inline-block;border:1px solid #0003}
+#desc{color:#444;margin:6px 0}.peq{color:#666;font-size:11px}.peq label{display:block;margin:2px 0}
+#modo{margin:6px 0;padding:5px 6px;border-radius:5px;background:#f2f2f2;font-size:12px}#modo.vivo{background:#e6f4ea}#modo.err{background:#fde8e8}
+#esp{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:999;pointer-events:none}
+#esp span{background:#fff;padding:6px 10px;border-radius:6px;box-shadow:0 1px 6px #0004}
+@media (max-width:600px){#panel{max-width:62vw;font-size:11px;padding:6px 8px}#panel h1{font-size:12px}#desc{display:none}.bot button{font-size:10px;padding:4px 1px}}
+.zona{background:#fff;border:2px solid #111;border-radius:4px;padding:1px 4px;font-weight:600;font-size:12px;white-space:nowrap}
+.lugar{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;text-align:center;color:#222;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;pointer-events:none}
+.lugar.suburb{font-size:16px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#333}
+.lugar.quarter{font-size:14px;font-weight:700}.lugar.neighbourhood{font-size:12px;font-weight:600;font-style:italic}.lugar.locality,.lugar.square{font-size:11px}
+#panel h1 button{float:right;border:1px solid #bbb;background:#fff;border-radius:50%;width:24px;height:24px;font-weight:700;cursor:pointer;line-height:1}
+#aviso{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:900;background:#fff;padding:12px 16px;border-radius:8px;box-shadow:0 1px 8px #0005;text-align:center;font-size:14px;display:none;max-width:80vw}
+#aviso button{margin-top:8px;font-size:14px;padding:6px 12px;border-radius:5px;border:1px solid #b10026;background:#b10026;color:#fff;cursor:pointer}
+#opc summary{cursor:pointer;font-size:12px;color:#555;margin-top:6px}#srv{width:100%;font-size:12px;margin:3px 0}
+#ayuda{position:fixed;inset:0;background:#0006;z-index:2000;display:none;align-items:center;justify-content:center}
+#ayuda>div{background:#fff;max-width:560px;max-height:85vh;overflow:auto;padding:16px 20px;border-radius:10px;font-size:14px;line-height:1.45;margin:16px}
+#ayuda h3{margin:12px 0 4px;font-size:15px}#ayuda .cerrar{float:right;font-size:14px;padding:4px 10px;cursor:pointer}
+.ubic a{font-size:18px;line-height:30px!important}
+</style></head><body><div id="m"></div><div id="aviso"><div>A este zoom no se muestran hexágonos.<br>Acércate (zoom 16 o más) para ver el análisis.</div><button id="acercar">Acercar aquí</button></div>
+<div id="ayuda"><div><button class="cerrar" id="cay">Cerrar</button>
+<h2 style="margin-top:0">Detalle de mapeo OSM</h2>
+<p>Muestra qué tan detallado está el mapa de OpenStreetMap en cada zona, con hexágonos de colores. Sirve para ver dónde se ha hecho mapeo fino (aceras, bordillos, direcciones, muchos atributos) y dónde falta.</p>
+<h3>Cómo se usa</h3>
+<ul><li>Acércate a <b>zoom 16 o más</b>. La página baja en ese momento los datos de OSM de la zona desde un servidor Overpass y hace las cuentas en tu navegador. Si te mueves fuera de lo bajado, vuelve a pedir.</li>
+<li><b>Qué mostrar:</b> el índice de detalle, los nodos, las etiquetas u otras medidas de la lista.</li>
+<li><b>Tamaño del hexágono:</b> se ajusta al zoom; los cinco botones lo hacen más chico o más grande (cada uno es un nivel del sistema H3).</li>
+<li><b>Toca un hexágono</b> para ver todos sus números.</li>
+<li>La <b>dirección de la página</b> guarda la vista (zoom, lugar, medida y tamaño): cópiala para compartirla.</li>
+<li>El botón ◎ (debajo del zoom) te lleva a tu ubicación actual.</li></ul>
+<h3>Las medidas</h3>
+<ul><li><b>Nodos:</b> todos los puntos, también los que forman vías, edificios y aceras. Mide el detalle de la geometría.</li>
+<li><b>Etiquetas:</b> total de atributos (clave=valor). <b>Etiquetas por elemento:</b> riqueza de atributos, no cantidad.</li>
+<li><b>Metros de acera</b> (footway=sidewalk) y <b>de bordillo</b> (barrier=kerb), repartidos a lo largo de cada línea. <b>Edificios</b> y <b>direcciones</b> (addr:housenumber).</li>
+<li><b>Índice de detalle (0 a 100):</b> promedio de los percentiles de nodos, etiquetas, etiquetas por elemento, acera, bordillo y direcciones. Compara los hexágonos de la zona bajada entre sí, no contra toda la ciudad. Una zona con muchos edificios pero sin aceras, bordillos ni direcciones sale baja.</li></ul>
+<h3>Servidor Overpass</h3>
+<p>En «Opciones» se elige de dónde bajar los datos. Por defecto, el de OSM Colombia (overpass.osm.lat). Los servidores públicos a veces están ocupados: si uno falla, prueba otro. También puedes escribir la dirección de otro servidor.</p>
+<h3>Para la vista de toda una ciudad</h3>
+<p>Por debajo de zoom 16 no se muestra nada, porque bajar una ciudad entera sería demasiado pesado. Para la vista general usa el <a href="https://tyrasd.github.io/osm-node-density/" target="_blank">mapa de densidad de nodos de tyrasd</a>.</p>
+<h3>Créditos</h3>
+<p>Creado por <a href="https://ac3.org.co" target="_blank">AC3</a> (Asociación de Cartografía Colaborativa de Colombia, capítulo de OpenStreetMap). Datos © colaboradores de OpenStreetMap (ODbL). Fondo HOT de OSM Francia. Hexágonos H3 (Uber), mapa con Leaflet.</p>
+</div></div><div id="esp"><span id="esptx">Dibujando…</span></div>
+<div id="panel"><h1>Detalle de mapeo OSM <button id="bay" title="Ayuda">?</button></h1>
+<h2>Qué mostrar</h2><div class="bot" id="bmet"></div><select id="mas"></select>
+<h2>Tamaño del hexágono</h2><div class="bot" id="bres"></div>
+<div id="modo"></div>
+<div class="peq"><label><input type="checkbox" id="cklug" checked> Nombres de barrios y localidades (place de OSM)</label>
+<label><input type="checkbox" id="ckzon" checked> Zonas de mapatones</label>
+<label><input type="checkbox" id="ckhex" checked> Hexágonos</label></div>
+<details id="opc"><summary>Opciones: servidor Overpass</summary><select id="srv"></select></details>
+<div id="desc"></div><div id="ley"></div>
+<div class="peq" id="pie"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js"></script>
+<script>
+const ZONAS=[["Prado Veraniego", 4.71464, -74.05665], ["Lourdes (Chapinero)", 4.64934, -74.06272], ["Park Way", 4.62951, -74.07518], ["Nicolás de Federmán", 4.64903, -74.08253, "izq"], ["C.C. Plaza Norte", 4.7627, -74.0425], ["Usaquén", 4.69522, -74.03093], ["Paloquemao", 4.615, -74.089]];
+const SERVIDORES=[['https://overpass.osm.lat/api/interpreter','OSM Colombia · overpass.osm.lat (por defecto)'],
+ ['https://overpass-api.de/api/interpreter','Oficial · overpass-api.de'],
+ ['https://overpass.private.coffee/api/interpreter','Private.coffee'],
+ ['https://maps.mail.ru/osm/tools/overpass/api/interpreter','VK Maps · maps.mail.ru']];
+const guardado=k=>{try{return localStorage.getItem(k)}catch(e){return null}},guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let OVERPASS=guardado('overpass')||SERVIDORES[0][0];
+const ZOOM_MIN=16;         // por debajo no se muestra nada (para la vista general: mapa de densidad de tyrasd)
+const RES_FINA=13;         // se cuenta a resolución H3 13 (≈ 44 m²) y se suma hacia arriba
+const DESC={indice:['Índice de detalle','Índice de 0 a 100: promedio de percentiles de nodos, etiquetas, etiquetas por elemento, metros de acera, metros de bordillo y direcciones, comparando los hexágonos de la zona bajada. Alto = mapeo detallado en todo.'],
+nodos:['Nodos','Todos los puntos, incluidos los que forman vías, edificios y aceras. Mide el detalle de la geometría.'],
+etiquetas:['Etiquetas','Total de etiquetas (atributos) de nodos y vías en el hexágono.'],
+etq_x_elem:['Etiquetas por elemento','Cuántas etiquetas lleva en promedio cada elemento: riqueza de atributos, no cantidad.'],
+aceras_m:['Metros de acera dibujada','footway=sidewalk.'],bordillos_m:['Metros de bordillo','barrier=kerb.'],
+edificios:['Edificios','building=*.'],direcciones:['Direcciones','Elementos con addr:housenumber.']};
+const CAMPOS=['h3','indice','nodos','etiquetas','etq_x_elem','aceras_m','bordillos_m','edificios','direcciones'];
+const PRIN=['indice','nodos','etiquetas'];
+const OPC=['Muy chico','Chico','Medio','Grande','Muy grande']; // cada paso es un nivel H3 (≈ 2,6 veces más ancho)
+const LUG_Z={suburb:0,quarter:16,neighbourhood:16,locality:17,square:18}; // zoom desde el que se muestra cada nivel de place
+const COL=['#ffffcc','#ffeda0','#fed976','#feb24c','#fd8d3c','#fc4e2a','#e31a1c','#b10026'];
+// ----- enlace permanente: #zoom/lat/lon/medida/tamaño
+const H=location.hash.slice(1).split('/');
+let met=DESC[H[3]]?H[3]:'indice',opc=H[4]!=null&&OPC[+H[4]]?+H[4]:1;
+const m=L.map('m',{preferCanvas:true}).setView(H.length>=3&&!isNaN(+H[1])?[+H[1],+H[2]]:[4.6150,-74.0890],H.length>=3&&!isNaN(+H[0])?+H[0]:16);
+function enlace(){const c=m.getCenter();history.replaceState(null,'',`#${m.getZoom()}/${c.lat.toFixed(5)}/${c.lng.toFixed(5)}/${met}/${opc}`)}
+const rend=L.canvas({padding:.3});
+// Fondo HOT (OSM Francia): tile.openstreetmap.org y CARTO bloquean el archivo abierto desde el disco
+L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:20,maxNativeZoom:19,opacity:0.6,attribution:'Datos © colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Fondo HOT, <a href="https://www.openstreetmap.fr/">OSM France</a> · Creado por <a href="https://ac3.org.co">AC3</a>'}).addTo(m);
+let capa,cortes,filas=[],res=11;
+const lugares=L.layerGroup().addTo(m),zonas=L.layerGroup().addTo(m);
+const col=k=>CAMPOS.indexOf(k), nf=x=>x==null?'—':Number(x).toLocaleString('es-CO');
+// ----- nivel H3 según zoom: "Muy chico" ≈ 8 px de diámetro y cada botón sube un nivel
+function resPara(){const mpp=156543.03*Math.cos(m.getCenter().lat*Math.PI/180)/2**m.getZoom();let b=7,e=1e9;
+ for(let r=7;r<=RES_FINA;r++){const d=Math.abs(Math.log(2*h3.getHexagonEdgeLengthAvg(r,'m')/mpp/8));if(d<e){e=d;b=r}}return Math.max(7,b-opc)}
+// ----- datos en vivo
+let VIVO=null,pidiendo=null;
+function largo(g){let L=0;for(let i=1;i<g.length;i++){const dy=(g[i].lat-g[i-1].lat)*110540,dx=(g[i].lon-g[i-1].lon)*111320*Math.cos(g[i].lat*Math.PI/180);L+=Math.hypot(dx,dy)}return L}
+async function cargarVivo(){
+ const b=m.getBounds().pad(.3);const s=b.getSouth().toFixed(5),w=b.getWest().toFixed(5),n=b.getNorth().toFixed(5),e=b.getEast().toFixed(5);
+ const q=`[out:json][timeout:90][bbox:${s},${w},${n},${e}];node;out qt;way;out tags center qt;way[footway=sidewalk];out geom qt;way[barrier=kerb];out geom qt;`;
+ if(pidiendo)pidiendo.abort();pidiendo=new AbortController();
+ estado('Bajando datos de '+new URL(OVERPASS).host+'…','');espera('Bajando datos de Overpass…');
+ try{const r=await fetch(OVERPASS,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:pidiendo.signal});
+  if(!r.ok)throw new Error('el servidor respondió '+r.status+(r.status==429?' (demasiadas consultas seguidas; espera un minuto)':''));
+  let d;try{d=await r.json()}catch(e){throw new Error('el servidor no devolvió datos (puede estar ocupado o caído); prueba otro en Opciones')}
+  if(d.remark&&/error/i.test(d.remark))throw new Error(d.remark.slice(0,160));const F=new Map(),P=[];const c=k=>{let x=F.get(k);if(!x){x={nodos:0,etiquetas:0,elementos:0,edificios:0,direcciones:0,aceras_m:0,bordillos_m:0};F.set(k,x)}return x};
+  for(const el of d.elements){
+   if(el.geometry){const k=el.tags&&el.tags.barrier=='kerb'?'bordillos_m':'aceras_m',G=el.geometry;  // metros repartidos por tramo
+    for(let i=1;i<G.length;i++){if(!G[i]||!G[i-1])continue;c(h3.latLngToCell((G[i].lat+G[i-1].lat)/2,(G[i].lon+G[i-1].lon)/2,RES_FINA))[k]+=largo([G[i-1],G[i]])}continue}
+   const la=el.type=='node'?el.lat:el.center&&el.center.lat,lo=el.type=='node'?el.lon:el.center&&el.center.lon;if(la==null)continue;
+   const x=c(h3.latLngToCell(la,lo,RES_FINA));if(el.type=='node')x.nodos++;
+   const t=el.tags?Object.keys(el.tags).length:0;
+   if(t){x.etiquetas+=t;x.elementos++;if('building' in el.tags)x.edificios++;if('addr:housenumber' in el.tags)x.direcciones++;
+    if(el.tags.place in LUG_Z&&el.tags.name)P.push([la,lo,el.tags.place,el.tags.name])}}
+  VIVO={fina:F,lugares:P,caja:b,fecha:(d.osm3s&&d.osm3s.timestamp_osm_base||'').slice(0,16).replace('T',' ')};pidiendo=null;pinta();
+ }catch(err){if(err.name=='AbortError')return;pidiendo=null;VIVO=null;espera('');estado('No se pudieron bajar los datos de '+new URL(OVERPASS).host+': '+err.message+'.','err')}}
+function filasVivo(r){const A=new Map();for(const [k,v] of VIVO.fina){const p=h3.cellToParent(k,r);let a=A.get(p);if(!a){a={...v};A.set(p,a)}else for(const z in v)a[z]+=v[z]}
+ const MIN=Math.max(3,Math.round(20*h3.getHexagonAreaAvg(r,'km2')/0.1053)),M=['nodos','etiquetas','etq_x_elem','aceras_m','bordillos_m','direcciones'];
+ const rows=[...A].map(([k,a])=>({h3:k,...a,etq_x_elem:a.elementos?Math.round(100*a.etiquetas/a.elementos)/100:0,aceras_m:Math.round(a.aceras_m),bordillos_m:Math.round(a.bordillos_m)}));
+ const urb=rows.filter(x=>x.elementos>=MIN),V={};M.forEach(k=>V[k]=urb.map(x=>x[k]).sort((a,b)=>a-b));
+ const pct=(k,v)=>{if(!(v>0)||!V[k].length)return 0;let lo=0,hi=V[k].length;while(lo<hi){const md=(lo+hi)>>1;if(V[k][md]<=v)lo=md+1;else hi=md}return 100*lo/V[k].length};
+ return rows.filter(x=>x.elementos>0).map(x=>{x.indice=x.elementos>=MIN?Math.round(M.reduce((s,k)=>s+pct(k,x[k]),0)/M.length):0;return CAMPOS.map(k=>x[k])})}
+// ----- capas de nombres
+function pintaLugares(){lugares.clearLayers();if(!VIVO||!document.getElementById('cklug').checked)return;const z=m.getZoom();
+ for(const [la,lo,p,n] of VIVO.lugares)if(z>=LUG_Z[p])lugares.addLayer(L.marker([la,lo],{interactive:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="lugar ${p}">${n}</div>`})}))}
+function pintaLugaresSiHay(){if(VIVO&&VIVO.caja.contains(m.getBounds()))pintaLugares()}
+function pintaZonas(){zonas.clearLayers();if(!document.getElementById('ckzon').checked)return;
+ ZONAS.forEach(z=>zonas.addLayer(L.marker([z[1],z[2]],{interactive:false,icon:L.divIcon({className:'',html:`<span class="zona" style="${z[3]==='izq'?'position:absolute;right:0;white-space:nowrap':''}">${z[0]}</span>`,iconAnchor:[0,0]})})))}
+// ----- interfaz
+function estado(t,c){const e=document.getElementById('modo');e.innerHTML=t;e.className=c}
+function espera(t){document.getElementById('esptx').textContent=t;document.getElementById('esp').style.display=t?'flex':'none'}
+function botones(){
+ document.getElementById('bmet').innerHTML=PRIN.map(k=>`<button data-k="${k}" class="${k==met?'on':''}">${DESC[k][0]}</button>`).join('');
+ const s=document.getElementById('mas');s.innerHTML='<option value="">Otras medidas…</option>'+Object.keys(DESC).filter(k=>!PRIN.includes(k)).map(k=>`<option value="${k}" ${k==met?'selected':''}>${DESC[k][0]}</option>`).join('');
+ document.getElementById('bres').innerHTML=OPC.map((o,i)=>`<button data-i="${i}" class="${i==opc?'on':''}">${o}</button>`).join('');
+ document.querySelectorAll('#bmet button').forEach(b=>b.onclick=()=>{met=b.dataset.k;pinta()});
+ document.querySelectorAll('#bres button').forEach(b=>b.onclick=()=>{opc=+b.dataset.i;pinta()});
+ s.onchange=()=>{if(s.value){met=s.value;pinta()}}}
+function cuant(i){const v=filas.map(f=>f[i]).filter(x=>x>0).sort((a,b)=>a-b);return [.3,.5,.65,.75,.85,.92,.97].map(q=>v[Math.floor(q*(v.length-1))])}
+function color(v){if(!(v>0))return null;let i=0;while(i<cortes.length&&v>cortes[i])i++;return COL[i]}
+function limpiar(){if(capa)m.removeLayer(capa);capa=null;filas=[];document.getElementById('ley').innerHTML='';document.getElementById('desc').textContent='';document.getElementById('pie').textContent=''}
+function pinta(){botones();enlace();pintaZonas();
+ document.getElementById('aviso').style.display=m.getZoom()<ZOOM_MIN&&document.getElementById('ckhex').checked?'block':'none';
+ if(!document.getElementById('ckhex').checked){m.closePopup();limpiar();lugares.clearLayers();pintaLugaresSiHay();estado('Hexágonos apagados.','');return}
+ if(m.getZoom()<ZOOM_MIN){m.closePopup();limpiar();lugares.clearLayers();const c=m.getCenter();
+  estado(`Acércate a zoom ${ZOOM_MIN} o más para ver los hexágonos (ahora: ${m.getZoom()}). Para la vista general usa el <a target="_blank" href="https://tyrasd.github.io/osm-node-density/#${Math.min(m.getZoom(),14)}/${c.lat.toFixed(4)}/${c.lng.toFixed(4)}">mapa de densidad de nodos de tyrasd</a>.`,'');return}
+ if(!(VIVO&&VIVO.caja.contains(m.getBounds()))){if(!pidiendo)cargarVivo();return}
+ m.closePopup();espera('Dibujando…');
+ setTimeout(()=>{res=resPara();filas=filasVivo(res);
+  estado(`Datos de ${new URL(OVERPASS).host} del ${VIVO.fecha} UTC, bajados al abrir esta zona.`,'vivo');
+  const i=col(met);cortes=cuant(i);const ix=new Map();if(capa)m.removeLayer(capa);capa=L.layerGroup();
+  for(const f of filas){ix.set(f[0],f);const c=color(f[i]);if(c)capa.addLayer(L.polygon(h3.cellToBoundary(f[0]),{renderer:rend,interactive:false,color:c,weight:res>=11?0:.3,fillColor:c,fillOpacity:.65}))}
+  capa.addTo(m);filas.ix=ix;pintaLugares();
+  document.getElementById('desc').textContent=DESC[met][1];
+  let h='',a=0;COL.forEach((c,k)=>{const b=k<cortes.length?cortes[k]:null;h+=`<div><span class="c" style="background:${c}"></span>${b==null?'más de '+nf(a):(k==0?'hasta ':nf(a)+' – ')+nf(b)}</div>`;a=b});
+  document.getElementById('ley').innerHTML=cortes[0]===undefined?'':h;
+  const m2=h3.getHexagonAreaAvg(res,'m2');
+  document.getElementById('pie').innerHTML=`Hexágonos de ${m2>=1e4?(m2/1e4).toFixed(1).replace('.',',')+' ha':nf(Math.round(m2))+' m²'} (H3 nivel ${res}), unos ${nf(Math.round(2*h3.getHexagonEdgeLengthAvg(res,'m')))} m de lado a lado. El tamaño se ajusta al zoom; los botones lo cambian. La dirección de la página guarda la vista: cópiala para compartirla. Toca un hexágono para ver sus números.`;
+  espera('')},30)}
+let t0;m.on('moveend',()=>{clearTimeout(t0);t0=setTimeout(pinta,600)});
+document.getElementById('cklug').onchange=pintaLugares;document.getElementById('ckhex').onchange=()=>pinta();
+document.getElementById('acercar').onclick=()=>m.setZoom(ZOOM_MIN);
+const ay=document.getElementById('ayuda');document.getElementById('bay').onclick=()=>ay.style.display='flex';document.getElementById('cay').onclick=()=>ay.style.display='none';ay.onclick=e=>{if(e.target===ay)ay.style.display='none'};
+if(!guardado('ayuda_vista')){ay.style.display='flex';guardar('ayuda_vista','1')}
+const srv=document.getElementById('srv');
+function opcionesSrv(){const lista=[...SERVIDORES];if(!lista.some(x=>x[0]==OVERPASS))lista.push([OVERPASS,'Personalizado · '+OVERPASS]);
+ srv.innerHTML=lista.map(x=>`<option value="${x[0]}" ${x[0]==OVERPASS?'selected':''}>${x[1]}</option>`).join('')+'<option value="otro">Otro (escribir la dirección)…</option>'}
+opcionesSrv();
+srv.onchange=()=>{let u=srv.value;if(u=='otro'){u=prompt('Dirección del servidor Overpass (termina en /api/interpreter):','https://');if(!u||!/^https?:\/\//.test(u)){opcionesSrv();return}}
+ OVERPASS=u;guardar('overpass',u);opcionesSrv();VIVO=null;pinta()};
+// ubicación actual
+let yo;const Ubic=L.Control.extend({options:{position:'topleft'},onAdd(){const d=L.DomUtil.create('div','leaflet-bar ubic');d.innerHTML='<a href="#" title="Mi ubicación" role="button">◎</a>';
+ L.DomEvent.on(d.firstChild,'click',e=>{L.DomEvent.preventDefault(e);if(!navigator.geolocation){alert('Este navegador no da la ubicación.');return}
+  navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];if(yo)m.removeLayer(yo);
+   yo=L.layerGroup([L.circle(ll,{radius:p.coords.accuracy,weight:1,color:'#1a73e8',fillOpacity:.1,interactive:false}),L.circleMarker(ll,{radius:7,color:'#fff',weight:2,fillColor:'#1a73e8',fillOpacity:1,interactive:false})]).addTo(m);
+   m.setView(ll,Math.max(m.getZoom(),17))},err=>alert('No se pudo obtener la ubicación: '+err.message),{enableHighAccuracy:true,timeout:15000})});return d}});
+new Ubic().addTo(m);document.getElementById('ckzon').onchange=pintaZonas;
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1).split('/');if(DESC[h[3]])met=h[3];if(h[4]!=null&&OPC[+h[4]])opc=+h[4];if(h.length>=3)m.setView([+h[1],+h[2]],+h[0]);pinta()});
+m.on('click',ev=>{const f=filas.ix&&filas.ix.get(h3.latLngToCell(ev.latlng.lat,ev.latlng.lng,res));if(!f)return;
+ L.popup().setLatLng(ev.latlng).setContent(Object.keys(DESC).map(k=>`<b>${DESC[k][0]}:</b> ${nf(f[col(k)])}`).join('<br>')).openOn(m)});
+pinta();
+</script></body></html>
