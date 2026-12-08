@@ -4,7 +4,7 @@
 
 Mapa web que muestra, con hexágonos de colores, qué tan detallado está OpenStreetMap en cada zona: nodos, etiquetas, etiquetas por elemento, metros de acera y de bordillo, edificios, direcciones y un índice de detalle que los combina.
 
-Creado por [AC3](https://ac3.org.co), la Asociación de Cartografía Colaborativa de Colombia, capítulo de OpenStreetMap en Colombia.
+Creado por [AC3](https://ac3.org.co), la Asociación de Cartografía Colaborativa de Colombia, capítulo de OpenStreetMap en Colombia, y desarrollado en conjunto con [Rumbo Digital](https://rumbo.digital).
 
 ## Cómo funciona
 - Es una sola página (`index.html`), sin servidor propio ni datos guardados.
