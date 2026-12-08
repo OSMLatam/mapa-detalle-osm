@@ -1,5 +1,7 @@
 # Detalle de mapeo OSM
 
+**En línea:** https://detalle.osm.lat
+
 Mapa web que muestra, con hexágonos de colores, qué tan detallado está OpenStreetMap en cada zona: nodos, etiquetas, etiquetas por elemento, metros de acera y de bordillo, edificios, direcciones y un índice de detalle que los combina.
 
 Creado por [AC3](https://ac3.org.co), la Asociación de Cartografía Colaborativa de Colombia, capítulo de OpenStreetMap en Colombia.
