@@ -44,11 +44,11 @@ html,body,#m{height:100%;margin:0;font-family:system-ui,sans-serif}
 <li><b>Metros de acera</b> (footway=sidewalk) y <b>de bordillo</b> (barrier=kerb), repartidos a lo largo de cada línea. <b>Edificios</b> y <b>direcciones</b> (addr:housenumber).</li>
 <li><b>Índice de detalle (0 a 100):</b> promedio de los percentiles de nodos, etiquetas, etiquetas por elemento, acera, bordillo y direcciones. Compara los hexágonos de la zona bajada entre sí, no contra toda la ciudad. Una zona con muchos edificios pero sin aceras, bordillos ni direcciones sale baja.</li></ul>
 <h3>Servidor Overpass</h3>
-<p>En «Opciones» se elige de dónde bajar los datos. Por defecto, el de OSM Colombia (overpass.osm.lat). Los servidores públicos a veces están ocupados: si uno falla, prueba otro. También puedes escribir la dirección de otro servidor.</p>
+<p>En «Opciones» se elige de dónde bajar los datos. Por defecto, el de OSM Colombia (overpass.ac3.org.co). Los servidores públicos a veces están ocupados: si uno falla, prueba otro. También puedes escribir la dirección de otro servidor.</p>
 <h3>Para la vista de toda una ciudad</h3>
 <p>Por debajo de zoom 16 no se muestra nada, porque bajar una ciudad entera sería demasiado pesado. Para la vista general usa el <a href="https://tyrasd.github.io/osm-node-density/" target="_blank">mapa de densidad de nodos de tyrasd</a>.</p>
 <h3>Créditos</h3>
-<p>Creado por <a href="https://ac3.org.co" target="_blank">AC3</a> (Asociación de Cartografía Colaborativa de Colombia, capítulo de OpenStreetMap), desarrollado en conjunto con <a href="https://rumbo.digital" target="_blank">Rumbo Digital</a>. Datos © colaboradores de OpenStreetMap (ODbL). Fondo HOT de OSM Francia. Hexágonos H3 (Uber), mapa con Leaflet.</p>
+<p>Creado por <a href="https://ac3.org.co" target="_blank">AC3</a> (Asociación de Cartografía Colaborativa de Colombia, capítulo de OpenStreetMap), desarrollado en conjunto con <a href="https://rumbo.digital" target="_blank">Rumbo Digital</a>. Datos © colaboradores de OpenStreetMap (ODbL). Fondo con las teselas vectoriales de AC3 (esquema OpenMapTiles). Hexágonos H3 (Uber), mapa con Leaflet.</p>
 </div></div><div id="esp"><span id="esptx">Dibujando…</span></div>
 <div id="panel"><h1>Detalle de mapeo OSM <button id="bay" title="Ayuda">?</button></h1>
 <h2>Qué mostrar</h2><div class="bot" id="bmet"></div><select id="mas"></select>
@@ -61,10 +61,14 @@ html,body,#m{height:100%;margin:0;font-family:system-ui,sans-serif}
 <div id="desc"></div><div id="ley"></div>
 <div class="peq" id="pie"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js"></script>
+<script src="estilo_teselas_ac3.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js"></script>
 <script>
 const ZONAS=[["Prado Veraniego", 4.71464, -74.05665], ["Lourdes (Chapinero)", 4.64934, -74.06272], ["Park Way", 4.62951, -74.07518], ["Nicolás de Federmán", 4.64903, -74.08253, "izq"], ["C.C. Plaza Norte", 4.7627, -74.0425], ["Usaquén", 4.69522, -74.03093], ["Paloquemao", 4.615, -74.089]];
-const SERVIDORES=[['https://overpass.osm.lat/api/interpreter','OSM Colombia · overpass.osm.lat (por defecto)'],
+const SERVIDORES=[['https://overpass.ac3.org.co/api/interpreter','OSM Colombia · overpass.ac3.org.co (por defecto)'],
  ['https://overpass-api.de/api/interpreter','Oficial · overpass-api.de'],
  ['https://overpass.private.coffee/api/interpreter','Private.coffee'],
  ['https://maps.mail.ru/osm/tools/overpass/api/interpreter','VK Maps · maps.mail.ru']];
@@ -89,8 +93,10 @@ let met=DESC[H[3]]?H[3]:'indice',opc=H[4]!=null&&OPC[+H[4]]?+H[4]:1;
 const m=L.map('m',{preferCanvas:true}).setView(H.length>=3&&!isNaN(+H[1])?[+H[1],+H[2]]:[4.6150,-74.0890],H.length>=3&&!isNaN(+H[0])?+H[0]:16);
 function enlace(){const c=m.getCenter();history.replaceState(null,'',`#${m.getZoom()}/${c.lat.toFixed(5)}/${c.lng.toFixed(5)}/${met}/${opc}`)}
 const rend=L.canvas({padding:.3});
-// Fondo HOT (OSM Francia): tile.openstreetmap.org y CARTO bloquean el archivo abierto desde el disco
-L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:20,maxNativeZoom:19,opacity:0.6,attribution:'Datos © colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Fondo HOT, <a href="https://www.openstreetmap.fr/">OSM France</a> · Creado por <a href="https://ac3.org.co">AC3</a>'}).addTo(m);
+// Fondo: teselas vectoriales propias de AC3 (teselas.ac3.org.co), dibujadas con MapLibre dentro de Leaflet
+m.createPane('fondo');m.getPane('fondo').style.opacity=0.6;m.getPane('fondo').style.zIndex=150;
+m.attributionControl.addAttribution('Datos © colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://openmaptiles.org/">OpenMapTiles</a> · Teselas de <a href="https://ac3.org.co">AC3</a>');
+L.maplibreGL({style:window.ESTILO_AC3,pane:'fondo'}).addTo(m);
 let capa,cortes,filas=[],res=11;
 const lugares=L.layerGroup().addTo(m),zonas=L.layerGroup().addTo(m);
 const col=k=>CAMPOS.indexOf(k), nf=x=>x==null?'—':Number(x).toLocaleString('es-CO');
